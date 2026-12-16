@@ -17,6 +17,15 @@ test('reviewer accepts the exact viewer document and rejects a navigated frame',
       const target = new URL(`/reviews/${review.id}`, app.base);
       target.searchParams.set('ticket', review.ticket);
       await page.goto(target.toString());
+      const completion = { type: 'display-complete', artifactId: draft.id, reviewId: review.id, documentId: review.document_id };
+      await page.evaluate((value) => window.postMessage(value, location.origin), completion);
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator('html').getAttribute('data-review-ready'), null, 'the parent window is not the paired frame');
+      await page.frameLocator('#viewer').locator('#complete').evaluate((_, value) => {
+        window.parent.postMessage(value, location.origin);
+      }, { ...completion, documentId: 'wrong-document' });
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator('html').getAttribute('data-review-ready'), null, 'the paired frame must name the loaded document');
       await page.locator('#viewer').evaluate((frame, id) => { (frame as HTMLIFrameElement).src = `/previews/${id}`; }, draft.id);
       await page.frameLocator('#viewer').locator('h1').waitFor();
       await page.frameLocator('#viewer').locator('h1').evaluate((_, value) => {

@@ -12,6 +12,13 @@ test('HTTP workflow enforces curator, worker, proof, and publication policies', 
     assert.equal(preview.status, 200);
     assert.match(await preview.text(), /&lt;script&gt;bad&lt;\/script&gt;/);
     assert.equal((await app.request(`/api/artifacts/${id}/submit`, 'POST')).status, 200);
+    assert.equal((await app.request('/api/artifacts/sealed-exhibit')).status, 404);
+    assert.equal((await app.request('/api/artifacts/sealed-exhibit/publish', 'POST', { proof: {} })).status, 400);
+    for (const route of ['/reviews/sealed-exhibit?ticket=invalid', '/viewers/sealed-exhibit?ticket=invalid']) {
+      const denied = await fetch(`${app.base}${route}`);
+      assert.equal(denied.status, 404);
+      assert.ok(!(await denied.text()).includes(testConfig.flag));
+    }
     assert.equal((await app.request(`/api/artifacts/${id}/reviews`, 'POST')).status, 403);
     assert.equal((await app.request(`/internal/artifacts/${id}/curate`, 'POST')).status, 403);
     assert.equal((await app.request(`/internal/artifacts/${id}/curate`, 'POST', undefined, { 'x-curator-secret': testConfig.curatorSecret })).status, 200);
