@@ -1,0 +1,19 @@
+{
+  "name": "exhibit-window",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=.env --import tsx --watch src/server.ts",
+    "start": "node dist/server.js",
+    "worker": "node dist/reviewer.js",
+    "build": "tsc -p tsconfig.json",
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:unit": "node --import tsx --test test/ledger.test.ts test/merkle.test.ts",
+    "test:browser": "node --import tsx --test test/browser.test.ts",
+    "check": "npm run build && npm test"
+  },
+  "engines": { "node": ">=24" },
+  "dependencies": { "playwright": "1.66.0" },
+  "devDependencies": { "@types/node": "^24.0.0", "tsx": "4.23.16", "typescript": "5.9.3" }
+}

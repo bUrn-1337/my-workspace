@@ -1,0 +1,33 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    command: ["node", "dist/server.js"]
+    env_file: .env
+    environment:
+      PORT: "3000"
+      PUBLICATION_POLICY: ${PUBLICATION_POLICY:-current-placement}
+      GATEWAY_POLICY: ${GATEWAY_POLICY:-strict}
+    ports:
+      - "3000:3000"
+    volumes:
+      - exhibit-data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  reviewer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "dist/reviewer.js"]
+    environment:
+      PUBLIC_BASE_URL: http://app:3000
+      WORKER_SECRET: ${WORKER_SECRET:?set WORKER_SECRET in .env}
+    depends_on:
+      app:
+        condition: service_healthy
+volumes:
+  exhibit-data:
